@@ -1,24 +1,18 @@
 # Deploying CREWASIS
 
-One Linux server with Docker runs everything. 2 vCPU and 4 GB of memory is a reasonable start.
+One Linux server with Docker runs everything. Use Ubuntu or Debian with 2 vCPU and 4 GB of memory, and open ports 80 and 443.
 
-1. Point a domain's A record at the server and open ports 80 and 443.
-2. On the server, install Docker with the Compose plugin, then clone this repository.
-3. Create the settings, with fresh secrets:
-
-   ```bash
-   bash deploy/init-env.sh app.example.com
-   ```
-
-4. Put your Claude API key in `.env` as `ANTHROPIC_API_KEY`. Set a monthly spend limit for it in the Claude Console.
-5. Start and check:
+1. Point a domain's A record at the server. Without a domain, use the server's address with `sslip.io`, for example `203-0-113-7.sslip.io`.
+2. From this folder on your computer (Git Bash on Windows), run:
 
    ```bash
-   docker compose up -d --build --wait
-   bash deploy/smoke.sh https://app.example.com
+   bash deploy/ship.sh ubuntu@203.0.113.7 app.example.com -i key.pem
    ```
 
-6. Create your account on the site with the `SIGNUP_CODE` from `.env`. Invite others from the Team page. Empty the code and run `docker compose up -d` to allow invitations only.
+   It asks for your Claude API key, installs Docker if needed, creates fresh secrets on the server, starts everything and checks the site from the outside. Set a monthly spend limit for the key in the Claude Console.
+3. Create your account on the site with the sign-up code it prints. Invite others from the Team page. To allow invitations only, empty `SIGNUP_CODE` in `~/crewasis/.env` on the server and run `docker compose up -d`.
+
+To do it by hand on the server instead: clone the repository, run `bash deploy/init-env.sh app.example.com`, put the key in `.env`, then `docker compose up -d --build --wait` and `bash deploy/smoke.sh https://app.example.com`.
 
 Caddy gets and renews the HTTPS certificate by itself.
 
@@ -26,7 +20,7 @@ Caddy gets and renews the HTTPS certificate by itself.
 
 | Task | Command |
 |---|---|
-| Update | `git pull && docker compose up -d --build --wait` |
+| Update | the same `deploy/ship.sh` command; press Enter at the key question |
 | Logs | `docker compose logs -f --tail 100 api worker engine` |
 | Health | `https://app.example.com/api/health` (point an uptime monitor at it) |
 | Backup | `bash deploy/backup.sh`, daily from cron, and copy `backups/` off the server |
