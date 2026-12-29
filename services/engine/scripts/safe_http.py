@@ -146,6 +146,8 @@ def _fetch(handler, connection, req, **options):
             raise
         if fetch.expired:  # A cut connection can look like a normal end of the page.
             raise TimeoutError("the website took too long to answer")
+    if response.code in (401, 403, 429):
+        getattr(_job, "refused", set()).add(req.host.lower())
     if len(body) > MAX_BYTES:
         raise OSError("response is too large")
     wrapped = addinfourl(io.BytesIO(body), response.headers, response.url, response.code)
@@ -169,11 +171,16 @@ _job = threading.local()
 @contextmanager
 def time_limit(seconds: float):
     """Requests made by this thread inside the block fail once the time is used up."""
-    _job.ends = time.monotonic() + seconds
+    _job.ends, _job.refused = time.monotonic() + seconds, set()
     try:
         yield
     finally:
-        del _job.ends
+        del _job.ends, _job.refused
+
+
+def refused(domain: str) -> bool:
+    """Whether this website turned a request of the current job away (401, 403 or 429)."""
+    return any(host.removeprefix("www.") == domain.removeprefix("www.") for host in getattr(_job, "refused", ()))
 
 
 def build_opener() -> urllib.request.OpenerDirector:

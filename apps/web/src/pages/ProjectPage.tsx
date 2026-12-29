@@ -59,13 +59,14 @@ function Progress({ run }: { run: RunSummary }) {
       <ol className="steps">
         {STEPS.map((s) => {
           const step = run.steps[s];
-          const missing = step.coverage?.filter((c) => !c.collected).map((c) => words(c.name)) ?? [];
+          const names = (refused: boolean) => step.coverage?.filter((c) => !c.collected && !!c.refused === refused).map((c) => words(c.name)).join(", ");
+          const [refused, missing] = [names(true), names(false)];
           const never = run.finishedAt && !["done", "skipped", "failed"].includes(step.status);
           return (
             <li key={s} className={never ? "skipped" : step.status}>
               <strong>{STEP_NAMES[s]}</strong>
               <span className="tag">{never ? "not finished" : step.status}{step.attempts > 1 && `, try ${step.attempts}`}</span>
-              {step.message && <p className="muted">{step.message}{missing.length > 0 && `. Nothing usable from: ${missing.join(", ")}`}</p>}
+              {step.message && <p className="muted">{step.message}{refused && `. Refused automated requests: ${refused}`}{missing && `. Nothing usable from: ${missing}`}</p>}
             </li>
           );
         })}

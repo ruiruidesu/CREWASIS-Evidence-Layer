@@ -145,8 +145,9 @@ def _domains(body: CollectIn) -> dict:
 
 
 def _coverage(body: CollectIn, domains: dict, found: set[str]) -> list[dict]:
-    rows = [{"name": d["name"], "domain": d["domain"], "collected": d["name"] in found} for d in domains.values()]
-    rows += [{"name": p.competitor, "domain": None, "collected": False} for p in body.peers if not p.websiteUrl]
+    rows = [{"name": d["name"], "domain": d["domain"], "collected": d["name"] in found,
+             "refused": d["name"] not in found and safe_http.refused(d["domain"])} for d in domains.values()]
+    rows += [{"name": p.competitor, "domain": None, "collected": False, "refused": False} for p in body.peers if not p.websiteUrl]
     return rows
 
 

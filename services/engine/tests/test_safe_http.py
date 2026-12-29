@@ -94,3 +94,14 @@ def test_scanning_a_hostile_page_takes_linear_time(page):
 def test_the_shop_domain_is_still_found():
     assert _extract_myshopify_domain('Shopify.shop = "ekster.myshopify.com";') == "ekster.myshopify.com"
     assert clean_html("<p>Great <b>wallet</b></p>") == "Great wallet"
+
+
+@pytest.mark.parametrize("status,expected", [(429, True), (403, True), (404, False)])
+def test_a_refusal_is_told_apart_from_missing_data(monkeypatch, status, expected):
+    with safe_http.time_limit(5):
+        with _site(monkeypatch, lambda c: c.sendall(f"HTTP/1.1 {status} X\r\nContent-Length: 0\r\n\r\n".encode())):
+            with pytest.raises(urllib.error.HTTPError):
+                safe_http.build_opener().open("http://www.shop.example/", timeout=5)
+        assert safe_http.refused("shop.example") is expected
+        assert not safe_http.refused("other.example")
+    assert not safe_http.refused("shop.example")

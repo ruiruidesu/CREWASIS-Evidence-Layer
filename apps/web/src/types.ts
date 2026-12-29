@@ -11,7 +11,7 @@ export const STEPS = ["pricing", "reviews", "cadence", "drivers", "recommendatio
 export type StepName = (typeof STEPS)[number];
 export interface Step {
   status: "waiting" | "running" | "retrying" | "done" | "skipped" | "failed"; attempts: number; message: string;
-  coverage?: { name: string; domain: string | null; collected: boolean }[];
+  coverage?: { name: string; domain: string | null; collected: boolean; refused?: boolean }[];
 }
 export interface RunSummary {
   id: string; projectId: string; status: "queued" | "running" | "completed" | "partial" | "failed";

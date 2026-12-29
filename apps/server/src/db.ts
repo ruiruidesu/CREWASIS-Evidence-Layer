@@ -34,7 +34,7 @@ export interface Project {
 export const STEPS = ["pricing", "reviews", "cadence", "drivers", "recommendations", "simulate"] as const;
 export type StepName = (typeof STEPS)[number];
 export type StepStatus = "waiting" | "running" | "retrying" | "done" | "skipped" | "failed";
-export interface Coverage { name: string; domain: string | null; collected: boolean }
+export interface Coverage { name: string; domain: string | null; collected: boolean; refused?: boolean }
 export interface Step { status: StepStatus; attempts: number; message: string; coverage?: Coverage[]; startedAt: Date | null; finishedAt: Date | null }
 export type RunStatus = "queued" | "running" | "completed" | "partial" | "failed";
 
