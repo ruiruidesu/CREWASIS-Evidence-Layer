@@ -39,7 +39,8 @@ Needs Node.js 22+ and Python 3.12+. No Docker or database installation; the firs
 ```bash
 npm install
 python -m pip install -r services/engine/requirements.txt
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173, reloads as you edit
+npm run preview    # http://localhost:4000, the production build
 ```
 
 Strategies need a Claude API key in `ANTHROPIC_API_KEY`. Without one, everything else works and the two model steps are marked as skipped.

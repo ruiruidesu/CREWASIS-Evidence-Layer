@@ -280,6 +280,28 @@ def test_fetch_judgeme_reviews_generic_regression_uses_real_field_names(monkeypa
     assert result["quotes"] == ['[?/5] "Grace": "Absolutely love this &amp; would buy again!"']
 
 
+def test_fetch_judgeme_reviews_generic_looks_past_products_without_reviews(monkeypatch):
+    def reviews(n):
+        return {"number_of_reviews": n, "average_rating": 4.5, "reviews": [
+            {"reviewer_name": f"R{i}", "body_html": f"review {i}", "rating": 5} for i in range(n)]}
+
+    asked = []
+
+    def fake_urlopen(req, timeout=8):
+        if "products.json" in req.full_url:
+            return FakeHTTPResponse(json.dumps({"products": [{"id": i} for i in (1, 2, 3, 4)]}).encode())
+        pid = int(req.full_url.split("product_id=")[1].split("&")[0])
+        asked.append(pid)
+        return FakeHTTPResponse(json.dumps(reviews({1: 0, 2: 1, 3: 25, 4: 40}[pid])).encode())
+
+    monkeypatch.setattr(cr.urllib.request, "urlopen", fake_urlopen)
+
+    result = cr.fetch_judgeme_reviews_generic("example.com", "example.myshopify.com")
+
+    assert result["total"] == 25
+    assert asked == [1, 2, 3]  # stops at the first product with enough reviews
+
+
 def test_fetch_judgeme_reviews_generic_no_products_returns_none_without_second_call(monkeypatch):
     call_count = {"n": 0}
 

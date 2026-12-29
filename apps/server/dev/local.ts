@@ -1,4 +1,7 @@
-/** Starts everything on one computer without Docker: databases, engine, API, worker and the web app. */
+/**
+ * Starts everything on one computer without Docker: databases, engine, API, worker and the web app.
+ * With --built it runs the production build (npm run preview) instead of the live-reloading one.
+ */
 import "../test/binaries.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -17,11 +20,14 @@ const redis = new RedisMemoryServer();
 const secret = () => randomBytes(32).toString("hex");
 const token = secret();
 const enginePort = "8010";
+const built = process.argv.includes("--built");
+const origin = `http://localhost:${built ? 4000 : 5173}`;
 const env = {
-  ...process.env, NODE_ENV: "development", PORT: "4000", MONGODB_URL: mongo.getUri(),
+  ...process.env, NODE_ENV: built ? "production" : "development", PORT: "4000", MONGODB_URL: mongo.getUri(),
   REDIS_URL: `redis://${await redis.getHost()}:${await redis.getPort()}`,
   JWT_SECRET: secret(), ENGINE_URL: `http://127.0.0.1:${enginePort}`, ENGINE_TOKEN: token,
-  APP_ORIGIN: "http://localhost:5173", SIGNUP_OPEN: "true", DEMO_ENABLED: "true",
+  APP_ORIGIN: origin, SIGNUP_OPEN: "true", DEMO_ENABLED: "true",
+  ...(built && { WEB_DIR: path.join(root, "apps/web/dist") }),
 };
 
 const children: ChildProcess[] = [];
@@ -41,9 +47,10 @@ const run = (name: string, command: string, args: string[], cwd: string) => {
 };
 const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
 run("engine", python, ["-m", "uvicorn", "service.main:app", "--port", enginePort], "services/engine");
-run("api", process.execPath, ["--import", "tsx", "src/api.ts"], "apps/server");
-run("worker", process.execPath, ["--import", "tsx", "src/worker-main.ts"], "apps/server");
-run("web", process.execPath, [path.join(root, "node_modules/vite/bin/vite.js")], "apps/web");
-console.log("\nCREWASIS: http://localhost:5173  (Ctrl+C stops it)\n");
+const node = (file: string) => (built ? [`dist/${file}.js`] : ["--import", "tsx", `src/${file}.ts`]);
+run("api", process.execPath, node("api"), "apps/server");
+run("worker", process.execPath, node("worker-main"), "apps/server");
+if (!built) run("web", process.execPath, [path.join(root, "node_modules/vite/bin/vite.js")], "apps/web");
+console.log(`\nCREWASIS: ${origin}  (Ctrl+C stops it)\n`);
 process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());

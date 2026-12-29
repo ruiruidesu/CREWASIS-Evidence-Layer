@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../src/api";
-import { percent, ranked } from "../src/format";
+import { day, momentumBasis, percent, ranked } from "../src/format";
 import type { Run } from "../src/types";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -34,6 +34,22 @@ it("explains a failed connection and an unreadable answer", async () => {
 
 it("writes percentages with a sign, except for zero", () => {
   expect([0.042, -0.0982, 0, 0.0001, -0.0001].map(percent)).toEqual(["+4.2%", "−9.8%", "0.0%", "0.0%", "0.0%"]);
+});
+
+it("shows a plain date as that day in every time zone", () => {
+  const zone = process.env.TZ;
+  try {
+    for (const tz of ["America/Los_Angeles", "UTC", "Asia/Shanghai", "Pacific/Auckland"]) {
+      process.env.TZ = tz;
+      expect(day("2026-12-28")).toBe("Dec 28, 2026");
+    }
+  } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
+});
+
+it("explains momentum without internal file names", () => {
+  expect(momentumBasis("review cadence file is stale (collected 2026-09-22, 97 days before this analysis) -- re-run scripts/collect_review_cadence.py"))
+    .toBe("Review dates were last collected on Sep 22, 2026, too long ago to use. A new analysis refreshes them.");
+  expect(momentumBasis("dormant: 0 posts in 0-59 day window (recent=0, prior=0)")).toBe("No reviews in the last 59 days.");
 });
 
 it("ranks by expected lift and keeps strategies without a score last", () => {

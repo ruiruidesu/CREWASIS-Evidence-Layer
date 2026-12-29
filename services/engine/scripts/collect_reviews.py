@@ -607,27 +607,30 @@ def _spread_across_ratings(reviews: list, rating_of, limit: int = 6) -> list:
     return picked
 
 
+# Enough reviews to quote a spread of ratings from one product.
+MIN_JUDGEME_SAMPLE = 20
+
+
 def fetch_judgeme_reviews_generic(domain: str, myshopify_domain: str) -> dict | None:
     """Judge.me's public widget endpoint is keyed by a Shopify numeric
-    product id, not a store-wide id -- reuse a real product id from the
+    product id, not a store-wide id -- reuse real product ids from the
     store's own public /products.json (same endpoint collect_shopify_signals.py
-    already fetches for pricing) rather than guessing one. Verified live
-    against ekster.com: real product id -> real 18,628-review widget response."""
+    already fetches for pricing) rather than guessing one. The first listed
+    product can be a promotion nobody has reviewed (seen on ekster.com:
+    0 reviews, while the third had 14,527), so up to five are tried."""
     try:
-        req = urllib.request.Request(f"https://{domain}/products.json?limit=1", headers=HEADERS)
+        req = urllib.request.Request(f"https://{domain}/products.json?limit=5", headers=HEADERS)
         with urllib.request.urlopen(req, timeout=8) as resp:
             products = json.loads(resp.read().decode()).get("products", [])
     except Exception as e:
         print(f"    Warning: failed to fetch {domain}/products.json for Judge.me lookup: {e}")
         return None
-    if not products:
-        return None
-    product_id = products[0].get("id")
-    if not product_id:
+    product_ids = [p["id"] for p in products if p.get("id")][:5]
+    if not product_ids:
         # Every other network-adjacent failure in this file degrades to None
         # for this one storefront rather than crashing the whole run -- a
         # product listing with a surprising shape (no "id") should too.
-        print(f"    Warning: {domain}'s first listed product has no usable id -- skipping Judge.me lookup.")
+        print(f"    Warning: {domain} lists no products with a usable id -- skipping Judge.me lookup.")
         return None
 
     # sort_by forces CHRONOLOGICAL order. Without it the API's default
@@ -637,17 +640,25 @@ def fetch_judgeme_reviews_generic(domain: str, myshopify_domain: str) -> dict | 
     # {5-star: 30}; forcing chronological returns {5: 18, 4: 5, 3: 7}. Every
     # driver extraction to date ran on the biased version, which is why
     # barrier drivers steadily vanished as review evidence was added.
-    url = (
-        f"https://judge.me/reviews/reviews_for_widget?url={domain}"
-        f"&shop_domain={myshopify_domain}&platform=shopify&product_id={product_id}"
-        f"&sort_by=most_recent&per_page=50"
-    )
-    try:
-        req = urllib.request.Request(url, headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read().decode())
-    except Exception as e:
-        print(f"    Warning: failed to fetch Judge.me widget for {domain}: {e}")
+    data: dict = {}
+    for product_id in product_ids:
+        url = (
+            f"https://judge.me/reviews/reviews_for_widget?url={domain}"
+            f"&shop_domain={myshopify_domain}&platform=shopify&product_id={product_id}"
+            f"&sort_by=most_recent&per_page=50"
+        )
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                found = json.loads(resp.read().decode())
+        except Exception as e:
+            print(f"    Warning: failed to fetch Judge.me widget for {domain}: {e}")
+            break
+        if len(found.get("reviews") or []) > len(data.get("reviews") or []):
+            data = found
+        if len(data.get("reviews") or []) >= MIN_JUDGEME_SAMPLE:
+            break
+    if not data:
         return None
 
     # Same real field names as fetch_solid8_judgeme_reviews above
@@ -673,7 +684,7 @@ def fetch_judgeme_reviews_generic(domain: str, myshopify_domain: str) -> dict | 
         "quotes": quotes,
         "sample_ratings": [r.get("rating") for r in reviews],
         "population_histogram": population,
-        "sampling_frame": "most recent reviews for the store's first listed product, chronological order",
+        "sampling_frame": "most recent reviews for one product (the first of the store's first five listed with enough reviews), chronological order",
     }
 
 

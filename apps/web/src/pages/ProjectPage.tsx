@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api";
-import { day, domain, moment, percent, ranked, sentence, words } from "../format";
+import { day, domain, moment, momentumBasis, percent, ranked, sentence, words } from "../format";
 import { STEPS, type Candidate, type Confidence, type Evidence, type ProjectDetail, type Run, type RunSummary, type Scored, type Simulation, type StepName, type Workspace } from "../types";
 import { Dialog, Loading, Problem } from "../ui";
 import { ProjectForm } from "./Projects";
@@ -143,7 +143,7 @@ function Results({ run, hypothesis, onOpen }: { run: Run; hypothesis: string; on
         {strategies.length
           ? <ol className="strategies">{strategies.map(({ candidate, score }, i) => <Strategy key={candidate.id} rank={i + 1} {...{ candidate, score, run, onOpen }} />)}</ol>
           : <p className="empty">No strategies were proposed from this evidence.</p>}
-        {run.candidates && strategies.length > 0 && <p className="muted">Proposed by {run.candidates.model} on {day(run.candidates.generatedAt)}. Evidence as of {day(run.createdAt)}.</p>}
+        {run.candidates && strategies.length > 0 && <p className="muted">Proposed by {run.candidates.model} on {day(run.candidates.generatedAt)}. Simulated on {day(run.createdAt)}.</p>}
       </section>
       <section className="card">
         <h2>{hypothesis ? "Your idea" : "The project as a whole"}</h2>
@@ -156,7 +156,7 @@ function Results({ run, hypothesis, onOpen }: { run: Run; hypothesis: string; on
       <section className="card">
         <h2>Competitor momentum</h2>
         <ul className="rows">{result.competitor_evidence.theme_velocity.map((v) => (
-          <li key={v.competitor}><span><strong>{sentence(v.competitor)}</strong><br /><span className="muted">{v.basis}</span></span>
+          <li key={v.competitor}><span><strong>{sentence(v.competitor)}</strong><br /><span className="muted">{momentumBasis(v.basis)}</span></span>
             <span className="value">{v.velocity === null ? "Not measurable" : percent(v.velocity)}</span></li>))}
         </ul>
         {!result.competitor_evidence.theme_velocity.length && <p className="muted">This project has no competitors yet.</p>}
