@@ -1,0 +1,31 @@
+# For a small server where another site's Caddy already holds ports 80 and 443.
+# Use it on top of docker-compose.yml:
+#   docker network create crewasis_edge
+#   docker compose -f docker-compose.yml -f deploy/shared-server.yml up -d --no-build --wait
+# The other site's Caddy joins crewasis_edge and sends this domain to crewasis-web:4000.
+# The web service has its own name here: a second "api" would clash with the other site's.
+services:
+  caddy:
+    profiles: ["own-proxy"]
+  api:
+    profiles: ["own-proxy"]
+
+  crewasis-web:
+    extends: { file: docker-compose.yml, service: api }
+    networks: !override [edge, data, engine]
+    mem_limit: 256m
+
+  worker:
+    mem_limit: 256m
+  engine:
+    mem_limit: 256m
+  mongo:
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    mem_limit: 512m
+  redis:
+    mem_limit: 128m
+
+networks:
+  edge:
+    name: crewasis_edge
+    external: true
