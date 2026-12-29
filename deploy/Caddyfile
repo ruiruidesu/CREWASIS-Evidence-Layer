@@ -1,0 +1,9 @@
+{$DOMAIN} {
+	encode {
+		zstd
+		gzip
+		# Compressing the progress stream would hold its messages back.
+		match header Content-Type text/html* text/css* text/javascript* application/json* image/svg+xml*
+	}
+	reverse_proxy api:4000
+}

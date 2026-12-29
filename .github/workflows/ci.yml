@@ -1,0 +1,51 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: services/engine } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: services/engine/requirements*.txt }
+      - run: pip install -r requirements-dev.txt
+      - run: PARTS=4 bash run_tests.sh
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo: { image: "mongo:8", ports: ["27017:27017"] }
+      redis: { image: "redis:8", ports: ["6379:6379"] }
+    env:
+      MONGOMS_DISABLE_POSTINSTALL: "1"
+      REDISMS_DISABLE_POSTINSTALL: "1"
+      TEST_MONGODB_URL: mongodb://127.0.0.1:27017
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/init-env.sh localhost
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: bash deploy/smoke.sh https://localhost --insecure
+      - run: bash deploy/backup.sh
+      - if: failure()
+        run: docker compose ps && docker compose logs --tail 80

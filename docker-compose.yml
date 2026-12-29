@@ -1,0 +1,108 @@
+name: crewasis
+
+x-app: &app
+  image: ${APP_IMAGE:-crewasis-app}
+  build: .
+  restart: unless-stopped
+  environment: &app-env
+    MONGODB_URL: mongodb://crewasis:${MONGO_PASSWORD:?run deploy/init-env.sh}@mongo:27017/?authSource=admin
+    REDIS_URL: redis://:${REDIS_PASSWORD:?run deploy/init-env.sh}@redis:6379
+    ENGINE_URL: http://engine:8000
+    ENGINE_TOKEN: ${ENGINE_TOKEN:?run deploy/init-env.sh}
+    JWT_SECRET: ${JWT_SECRET:?run deploy/init-env.sh}
+    APP_ORIGIN: https://${DOMAIN:?set DOMAIN in .env}
+    SIGNUP_CODE: ${SIGNUP_CODE:-}
+    DEMO_ENABLED: ${DEMO_ENABLED:-true}
+    DAILY_RUN_LIMIT: ${DAILY_RUN_LIMIT:-20}
+    TRUST_PROXY: "1"
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    engine: { condition: service_healthy }
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks: [front]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *app
+    networks: [front, data, engine]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["node", "apps/server/dist/worker-main.js"]
+    networks: [data, engine]
+    stop_grace_period: 30s
+
+  # Fetches stores that customers type in, so it cannot reach the databases.
+  engine:
+    image: ${ENGINE_IMAGE:-crewasis-engine}
+    build: services/engine
+    restart: unless-stopped
+    environment:
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?run deploy/init-env.sh}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    networks: [engine]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: crewasis
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?run deploy/init-env.sh}
+    volumes: ["mongo:/data/db"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    # BullMQ needs noeviction: a dropped key would lose a job.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: ["redis:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  front:
+  engine:
+  data:
+    internal: true
+
+volumes:
+  caddy:
+  mongo:
+  redis:

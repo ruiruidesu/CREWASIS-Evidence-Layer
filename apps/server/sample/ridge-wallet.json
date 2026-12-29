@@ -1,0 +1,196 @@
+{
+ "brand": "Ridge Wallet",
+ "category": "Minimalist EDC Wallet (DTC)",
+ "websiteUrl": "https://ridge.com",
+ "hypothesis": "Test durability/lifetime-warranty messaging vs current premium-material framing",
+ "peers": [
+  {
+   "competitor": "ekster",
+   "websiteUrl": "https://ekster.com",
+   "reason": "Direct DTC competitor, most frequently cited as Ridge's primary alternative in comparison content"
+  },
+  {
+   "competitor": "trayvax",
+   "websiteUrl": "https://trayvax.com",
+   "reason": "Direct DTC competitor already leading with a long-warranty claim, directly relevant to testing durability messaging"
+  },
+  {
+   "competitor": "dango_products",
+   "websiteUrl": "https://dangoproducts.com",
+   "reason": "Direct DTC competitor, USA-made premium positioning with explicit lifetime-warranty claim"
+  }
+ ],
+ "collectedOn": "2026-09-22",
+ "generatedAt": "2026-09-22T17:07:34+00:00",
+ "model": "claude-sonnet-5",
+ "evidence": [
+  {
+   "evidence_id": "ev-real-001",
+   "source": "shopify_catalog_audit",
+   "type": "consumer_discussion",
+   "content": "Cross-competitor pricing architecture analysis via public Shopify endpoints (collections/all/products.json?sort_by=best-selling) across Ridge Wallet and 3 peer stores. Ridge Wallet's top sellers: '2.0 Refresh Set - At The Turn' ($45.00-$45.00), '2.0 Refresh Set - Basecamp Orange' ($45.00-$45.00), '2.0 Refresh Set - Forgedfetti' ($45.00-$45.00). Peer pricing: ekster: 'AirTag Cash Band' ($39.00-$39.00), 'AJS Wallet x Ekster' ($76.00-$76.00); trayvax: 'Armored Summit Wallet' ($29.99-$29.99), 'Armored Summit Wallet - Talon Orange' ($35.00-$35.00); dango_products: '.050\" Hex Tip Key L Wrench' ($2.00-$2.00), '22mm Spring Bars' ($5.00-$5.00). This is a factual snapshot of publicly listed prices and best-seller rank only -- it does not establish causality between pricing and sales performance, only what each store currently lists.",
+   "observed_at": "2026-09-22",
+   "relevance": 0.8,
+   "analog": null
+  },
+  {
+   "evidence_id": "ev-real-002",
+   "source": "trustpilot",
+   "type": "consumer_discussion",
+   "content": "Ridge Wallet Trustpilot reviews (ridgewallet.com, 100+ pages of reviews) show a consistent pattern: customers frequently praise fast, helpful support and durable, compact construction, with straightforward ordering and prompt shipping. Recurring complaints center on durability under real-world use despite premium materials (one reviewer reported a titanium wallet denting easily) and usability friction (a tracking-card accessory reported as cumbersome, with unwanted beeping). This is observational sentiment from public reviews, not a controlled study -- it does not establish that any specific product change would resolve these complaints.",
+   "observed_at": "2026-09-22",
+   "relevance": 0.85
+  },
+  {
+   "evidence_id": "ev-real-003",
+   "source": "review_platform_audit",
+   "type": "consumer_discussion",
+   "content": "Customer reviews for ekster via its own public judge.me API (18628 total reviews, 4.83/5.0), platform detected from the live storefront rather than assumed. SAMPLING FRAME: most recent reviews for the store's first listed product, chronological order. PUBLISHED-REVIEW DISTRIBUTION (18628 reviews published on this platform under the identifier queried): 5-star 86.41%, 4-star 10.66%, 3-star 2.37%, 2-star 0.35%, 1-star 0.20%. 2.93% of those published reviews are rated 3-star or below. SAMPLE RETURNED: 30 reviews with review text (5.0-star x18, 4.0-star x5, 3.0-star x7); 6 quoted below, selected one per rating band from the lowest rating upward. MEAN COMPARISON: the returned text-bearing sample averages 4.37 against 4.83 across all published reviews (-0.46). The sample differs from the population on at least two dimensions at once (it is text-bearing only, and drawn from one slice of the feed), so this difference is not attributed to any single cause. VERBATIM (rating shown per quote): [3/5] \"Aravind K.\": \"Cards slide out easily on their own. Would have liked it if there was some mechanism that would hold the cards inside the wallet. Love everything else about it - material, construction, and style\"; [4/5] \"William H.\": \"The stretched out leather of my old wallet was no longer doing its job of securing my multiple important cards and it was time for a change. However, after only a couple of weeks with the Ekster wallet, imagine my surprise when a credit card unexpectedly fell out of the pop-up card access on more than one occasion. A secure hold is what I was looking for, and even with the access slot filled with the max of six cards, the hold does not seem enough. Overall I like the wallet, but at this price point I didn’t expect this issue.\"; [5/5] \"Mike A.\": \"I absolutely love my Ekster Wallet! The quality, design, functionality, and slim profile are all excellent. It looks great, feels well made, and makes carrying my cards and cash so much easier. I honestly can’t think of anything I would change about it. Definitely one of the best wallets I’ve ever owned.\"; [5/5] \"Doug S.\": \"This is my second wallet. They both are amazing\"; [5/5] \"Patricia G.\": \"My husband and son are crazy about the Ekster wallet. One has the brown and the other has black. Striking in appearance and the slender design makes it great to carry whether dressed up or in casual athletic wear.\"; [5/5] \"DINO Q.\": \"I was looking for a very compact wallet for my shirt pocket. I found it in this Ekster. I would differ with the card holding assessment. Mine holds 8 plastic cards and 3 paper cards together comfortably. If I try to add more, we start to bulge - not cool. So, if you can limit your carry to eleven cards - then this is probably for you - enjoy!\". This is a factual snapshot of currently-published customer feedback only -- it does not establish causality between any review theme and sales performance, and no thematic categorization is asserted beyond what the quotes state. [src=review_platform_audit|brand=ekster|platform=judge.me]",
+   "observed_at": "2026-09-22",
+   "relevance": 0.85,
+   "analog": null
+  },
+  {
+   "evidence_id": "ev-real-004",
+   "source": "review_platform_audit",
+   "type": "consumer_discussion",
+   "content": "Customer reviews for trayvax via its own public stamped.io API (46777 total reviews, 5.0/5.0), platform detected from the live storefront rather than assumed. SAMPLING FRAME: first 2 page(s) of the store-wide public widget feed. PUBLISHED-REVIEW DISTRIBUTION: not published by this platform. SAMPLE RETURNED: 60 reviews with review text (5.0-star x60); 6 quoted below, selected one per rating band from the lowest rating upward. VERBATIM (rating shown per quote): [5/5] \"Robert\": \"the color was much darker than the previous one I bought for someone and based on the pictures... but its such a rich dark blue its gorgeous. i have purchased 4 and own 3 of them. would love to see a nice royal purple.\"; [5/5] \"Neda\": \"Incredible product. Been waiting for this.\"; [5/5] \"Pablo V.\": \"Look the wallet and minimalist design.\"; [5/5] \"Joseph R.\": \"The black leather has that old world, high quality feel that just gets better with age. Mine has broken in beautifully, becoming smoother with a nice sheen and character, and while the Ascent may look substantial compared to some of Trayvax’s other wallets, it is actually very compact and easily carries my five cards and some cash. As for the raw steel, forget bombproof, this thing feels Nevada Test Site proof, Area 51 proof, and ready to survive whatever apocalypse comes next.\"; [5/5] \"Elizabeth m.\": \"Love everything about this wallet and what the company is trying to do!! Wallet handles my busy life style and it’s perfect!\"; [5/5] \"Dusten K.\": \"I was a little hesitant moving from the original 1.0 to the new design, but soon learned how much better it is. Absolutely love this wallet. My cards stay put yet are easy to remove when needed. Absolutely would recommend this wallet.\". This is a factual snapshot of currently-published customer feedback only -- it does not establish causality between any review theme and sales performance, and no thematic categorization is asserted beyond what the quotes state. [src=review_platform_audit|brand=trayvax|platform=stamped.io]",
+   "observed_at": "2026-09-22",
+   "relevance": 0.85,
+   "analog": null
+  },
+  {
+   "evidence_id": "ev-real-005",
+   "source": "review_platform_audit",
+   "type": "consumer_discussion",
+   "content": "Customer reviews for dango_products via its own public loox.io API (20 total reviews, rating unavailable), platform detected from the live storefront rather than assumed. SAMPLING FRAME: first page of the public Loox widget, order not disclosed by the platform. PUBLISHED-REVIEW DISTRIBUTION: not published by this platform. SAMPLE RETURNED: no per-review ratings exposed by this platform. VERBATIM: \"David G.\": \"I've carried it daily since 2017 and just change out the leather sleeve every 2-3 years. I'm happy Dango still sells the replacements this many years later.\"; \"Zachary R.\": \"Excellent! Works well and it's very slim.\"; \"Timmothy L.\": \"This wallet has held up to over FOUR YEARS of extreme abuse. When I say extreme, I mean from dragging it across concrete, tossing it across every surface you can think of, anything someone could do to an $80 wallet that would make you believe it's a Dollar Tree wallet - I've done to it. And the main reason I'm replacing the DTEX skin is not because it's falling apart - it can STILL hold my cards, it can still fold in one piece (even though the spine is starting to split) but simply because the...\"; \"Rodney L.\": \"Dango the best\". This is a factual snapshot of currently-published customer feedback only -- it does not establish causality between any review theme and sales performance, and no thematic categorization is asserted beyond what the quotes state. [src=review_platform_audit|brand=dango_products|platform=loox.io]",
+   "observed_at": "2026-09-22",
+   "relevance": 0.85,
+   "analog": null
+  }
+ ],
+ "cadence": {
+  "project": "ridge-wallet",
+  "reference_date": "2026-09-22",
+  "window": {
+   "recent_days": [
+    0,
+    29
+   ],
+   "prior_days": [
+    30,
+    59
+   ],
+   "min_per_window": 3
+  },
+  "signal": "review cadence (commercial momentum), NOT the spec's social-engagement velocity -- theme-agnostic and counted per window rather than measured as a median engagement rate",
+  "peers": {
+   "ekster": {
+    "competitor": "ekster",
+    "platform": "judge.me",
+    "domain": "ekster.com",
+    "reviews_sampled": 90,
+    "oldest_review_date": "2026-01-19",
+    "sample_spans_days": 246,
+    "recent_0_29d": 0,
+    "prior_30_59d": 1
+   },
+   "trayvax": {
+    "competitor": "trayvax",
+    "platform": "stamped.io",
+    "domain": "trayvax.com",
+    "reviews_sampled": 240,
+    "oldest_review_date": "2026-04-21",
+    "sample_spans_days": 154,
+    "recent_0_29d": 65,
+    "prior_30_59d": 42
+   }
+  }
+ },
+ "drivers": [
+  {
+   "name": "Documented durability failures undercut a durability/warranty claim",
+   "type": "barrier_driver",
+   "description": "Ridge's own Trustpilot reviews show recurring complaints that durability under real-world use falls short despite premium materials (a titanium wallet reported denting easily). Testing a durability/lifetime-warranty message risks being contradicted by customers' lived experience, inviting backlash or credibility loss rather than lift.",
+   "evidence_ids": [
+    "ev-real-002"
+   ],
+   "evidence_count": 1,
+   "weight": 0.85
+  },
+  {
+   "name": "Existing praise for durable, compact construction gives the message a credible base",
+   "type": "demand_driver",
+   "description": "The same Trustpilot review base shows customers frequently and spontaneously praising Ridge's durable, compact construction alongside fast support and easy ordering. This existing, unprompted sentiment gives a durability-focused message genuine product truth to draw on rather than requiring the brand to manufacture a new narrative from scratch.",
+   "evidence_ids": [
+    "ev-real-002"
+   ],
+   "evidence_count": 1,
+   "weight": 0.85
+  },
+  {
+   "name": "Long-tenure durability/repairability narratives already resonate in the category",
+   "type": "category_tailward",
+   "description": "Peer reviews independent of Ridge show customers spontaneously narrating multi-year durability and repair/replacement stories (Dango: daily carry since 2017 with a still-available leather-sleeve replacement, four years of 'extreme abuse' with the card-holding function still intact; Trayvax: 'Nevada Test Site proof' framing of raw-steel builds). This indicates longevity/ruggedness is already a purchase story that resonates with category buyers generally, independent of any single brand's messaging choice.",
+   "evidence_ids": [
+    "ev-real-004",
+    "ev-real-005"
+   ],
+   "evidence_count": 2,
+   "weight": 0.85
+  },
+  {
+   "name": "Quality-execution skepticism is a category-wide dynamic, not brand-specific",
+   "type": "category_headwind",
+   "description": "Even a premium-priced peer (Ekster) draws verified-buyer complaints about basic functional/quality execution -- cards sliding out on their own, and a card unexpectedly falling out of the pop-up mechanism 'at this price point I didn't expect this issue.' This shows that premium pricing alone doesn't inoculate a wallet brand from quality skepticism in this category, which is a headwind any durability/warranty claim will have to overcome regardless of how well-crafted the message is.",
+   "evidence_ids": [
+    "ev-real-003"
+   ],
+   "evidence_count": 1,
+   "weight": 0.85
+  },
+  {
+   "name": "Premium price point removes cushion if the value story shifts away from materials",
+   "type": "barrier_driver",
+   "description": "Ridge's best-selling wallets are priced at $45, above several category peers' entry points (Trayvax $29.99-$35, Dango accessories $2-$5) and only below Ekster's higher-end SKU ($76). The current recommendation frames this as a test 'vs current premium-material framing' -- but the premium-material story is part of what has justified that $45 price point. If durability/warranty messaging replaces rather than supplements the material story, the brand risks losing its price justification if the new message doesn't land as convincingly.",
+   "evidence_ids": [
+    "ev-real-001"
+   ],
+   "evidence_count": 1,
+   "weight": 0.8
+  }
+ ],
+ "candidates": [
+  {
+   "action": "Test product-page and ad messaging that leads with Ridge's already-praised 'durable, compact construction' and fast/helpful support as a supplement to the existing premium-material story, rather than swapping in an untested lifetime-warranty claim that replaces the material framing.",
+   "rationale": "Ridge's own review base already contains unprompted praise for durable, compact construction and support, giving this angle genuine product truth to draw on, while the same review base also documents real durability complaints (a titanium wallet denting easily) that a stronger warranty-style claim risks being contradicted by. The $45 price point is itself currently justified partly by the premium-material story, so replacing rather than supplementing that story risks losing price justification if the new message underperforms.",
+   "competitor_basis": "Category peers Trayvax and Dango sustain long-tenure durability/repairability narratives that customers volunteer independently (multi-year daily carry, replaceable leather sleeves, 'apocalypse-proof' steel framing), showing longevity messaging already resonates with category buyers generally -- while Ridge's $45 best-sellers sit above Trayvax's $29.99-$35 entry wallets, meaning Ridge has less price cushion than a cheaper peer if a message swap misfires.",
+   "mechanism": "Supplementing rather than replacing the material story with genuine, already-praised durability/support sentiment builds credible differentiation and lift without risking the price-justifying material narrative or getting contradicted by customers' own denting/durability complaints.",
+   "evidence_ids": [
+    "ev-real-002",
+    "ev-real-004",
+    "ev-real-005",
+    "ev-real-001"
+   ]
+  },
+  {
+   "action": "Redesign or make optional the Ridge tracking-card accessory to eliminate the documented 'cumbersome' experience and unwanted beeping before shipping any new durability/quality-forward messaging.",
+   "rationale": "This is a concrete, named usability defect sitting in Ridge's own review base right now; fixing it removes a live source of customer friction that would otherwise undercut any quality-forward campaign the brand runs concurrently.",
+   "competitor_basis": "Even a premium-priced peer (Ekster) draws verified-buyer complaints about basic functional execution -- cards sliding out on their own and a card unexpectedly falling from the pop-up mechanism 'at this price point I didn't expect this issue' -- showing premium pricing alone doesn't inoculate a wallet brand from quality skepticism in this category. Ridge should not let its own known accessory friction become another entrant into that same category-wide skepticism pattern.",
+   "mechanism": "Removing a documented usability defect reduces returns and negative reviews, protecting the premium price position ahead of any durability-focused messaging push.",
+   "evidence_ids": [
+    "ev-real-002",
+    "ev-real-003"
+   ]
+  },
+  {
+   "action": "Introduce a lower-priced entry SKU or accessory line alongside Ridge's flagship $45 wallets.",
+   "rationale": "Ridge's current best-sellers cluster entirely at $45 with no lower-cost product for price-sensitive shoppers to try the brand, unlike peers who offer a cheaper on-ramp.",
+   "competitor_basis": "Ridge's best-selling wallets are priced $45.00-$45.00, while Trayvax's best-sellers run $29.99-$35.00 and Dango sells low-cost accessories at $2.00-$5.00; only Ekster's higher-end SKU ($76.00) sits above Ridge, meaning Ridge currently has no low-cost entry point comparable to what two of its three peers offer.",
+   "mechanism": "A lower-priced entry product or accessory gives price-sensitive shoppers a way into the Ridge brand, expanding top-of-funnel reach without changing the flagship wallet's premium pricing.",
+   "evidence_ids": [
+    "ev-real-001"
+   ]
+  }
+ ]
+}
