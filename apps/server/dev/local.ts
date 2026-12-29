@@ -5,6 +5,7 @@
 import "../test/binaries.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,7 +46,9 @@ const run = (name: string, command: string, args: string[], cwd: string) => {
   child.on("exit", (code) => { if (!stopping) { console.error(`${name} stopped (${code})`); void stop(1); } });
   children.push(child);
 };
-const python = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
+const windows = process.platform === "win32";
+const venv = path.join(root, "services/engine/.venv", windows ? "Scripts/python.exe" : "bin/python");
+const python = process.env.PYTHON ?? (existsSync(venv) ? venv : windows ? "python" : "python3");
 run("engine", python, ["-m", "uvicorn", "service.main:app", "--port", enginePort], "services/engine");
 const node = (file: string) => (built ? [`dist/${file}.js`] : ["--import", "tsx", `src/${file}.ts`]);
 run("api", process.execPath, node("api"), "apps/server");

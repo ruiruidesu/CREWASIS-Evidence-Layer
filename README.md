@@ -38,7 +38,8 @@ Needs Node.js 22+ and Python 3.12+. No Docker or database installation; the firs
 
 ```bash
 npm install
-python -m pip install -r services/engine/requirements.txt
+python -m venv services/engine/.venv
+services/engine/.venv/Scripts/python -m pip install -r services/engine/requirements.txt   # bin/python on macOS and Linux
 npm run dev        # http://localhost:5173, reloads as you edit
 npm run preview    # http://localhost:4000, the production build
 ```
