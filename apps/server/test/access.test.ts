@@ -143,6 +143,28 @@ describe("roles", () => {
     await owner.agent.delete(`${owner.ws}/members/${member.userId}`).expect(204);
     await member.agent.get(`${owner.ws}/projects`).expect(404);
   });
+  it("cancels the invitations of someone who is removed or demoted", async () => {
+    const owner = await h.person();
+    for (const act of [
+      (id: string) => owner.agent.delete(`${owner.ws}/members/${id}`),
+      (id: string) => owner.agent.patch(`${owner.ws}/members/${id}`).send({ role: "viewer" }),
+    ]) {
+      const leaving = await joinAs(owner, "owner"), friend = await h.person();
+      const link = async (who: Person, email: string) => (await who.agent.post(`${owner.ws}/invites`).send({ email, role: "owner" }).expect(201)).body.link.split("#")[1];
+      await leaving.agent.post(`${owner.ws}/invites`).send({ email: leaving.email, role: "owner" }).expect(409);
+      const token = await link(leaving, friend.email);
+      await act(leaving.userId).expect(204);
+      await friend.agent.post("/api/invites/accept").send({ token }).expect(400);
+    }
+  });
+  it("still has an owner after two owners remove each other at once", async () => {
+    for (let i = 0; i < 5; i++) {
+      const a = await h.person();
+      const b = await joinAs(a, "owner");
+      await Promise.all([a.agent.delete(`${a.ws}/members/${b.userId}`), b.agent.patch(`${a.ws}/members/${a.userId}`).send({ role: "viewer" })]);
+      expect(await h.store.memberships.countDocuments({ workspaceId: new ObjectId(a.workspaceId), role: "owner" })).toBeGreaterThan(0);
+    }
+  });
   it("keeps at least one owner", async () => {
     const owner = await h.person();
     await owner.agent.patch(`${owner.ws}/members/${owner.userId}`).send({ role: "viewer" }).expect(409);

@@ -6,6 +6,7 @@ the offline analysis, and the frozen section 10/11 formulas are imported
 unchanged from `intelligence/`.
 """
 
+import functools
 import hmac
 import json
 import os
@@ -149,12 +150,24 @@ def _coverage(body: CollectIn, domains: dict, found: set[str]) -> list[dict]:
     return rows
 
 
+def _limited(seconds: float):
+    """Shorter than the caller's own timeout, so an abandoned request does not keep running."""
+    def wrap(endpoint):
+        @functools.wraps(endpoint)
+        def run(*args, **kwargs):
+            with safe_http.time_limit(seconds):
+                return endpoint(*args, **kwargs)
+        return run
+    return wrap
+
+
 @app.get("/health")
-def health():
+async def health():  # async: answers even when every worker thread is busy
     return {"ok": True, "llm": bool(os.environ.get("ANTHROPIC_API_KEY"))}
 
 
 @app.post("/v1/collect/pricing", dependencies=[Depends(require_token)])
+@_limited(100)
 def collect_pricing(body: CollectIn):
     domains = _domains(body)
     summaries = {}
@@ -170,6 +183,7 @@ def collect_pricing(body: CollectIn):
 
 
 @app.post("/v1/collect/reviews", dependencies=[Depends(require_token)])
+@_limited(200)
 def collect_reviews(body: CollectIn):
     domains = _domains(body)
     collected = [r for d in domains.values() if (r := collect_reviews_for_brand(d["domain"], d["name"]))]
@@ -180,6 +194,7 @@ def collect_reviews(body: CollectIn):
 
 
 @app.post("/v1/collect/cadence", dependencies=[Depends(require_token)])
+@_limited(250)
 def collect_cadence(body: CollectIn):
     domains = _domains(body)
     cadence = measure_cadence(domains, body.brand)

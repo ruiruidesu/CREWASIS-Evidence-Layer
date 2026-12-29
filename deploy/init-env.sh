@@ -16,7 +16,9 @@ REDIS_PASSWORD=$(r 24)
 # People need this code to create an account. Empty: by invitation only.
 SIGNUP_CODE=$(r 6)
 DEMO_ENABLED=true
+# Analyses per day: for each workspace and person, and for the whole site.
 DAILY_RUN_LIMIT=20
+SITE_DAILY_RUN_LIMIT=100
 
 # Without a key, collection and simulation work but no new strategies are written.
 ANTHROPIC_API_KEY=

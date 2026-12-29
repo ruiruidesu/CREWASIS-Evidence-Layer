@@ -4,7 +4,7 @@ import type { Redis } from "ioredis";
 import { STEPS, isDuplicate, type Evidence, type Run, type Step, type StepName } from "./db.js";
 import { HttpError } from "./errors.js";
 import { runChannel, type RunQueue } from "./queue.js";
-import type { WorkspaceScope } from "./scope.js";
+import type { RunLimits, WorkspaceScope } from "./scope.js";
 
 /** Identifies what the model would read, so unchanged evidence is not paid for twice. */
 export function fingerprint(evidence: Evidence[], extra = ""): string {
@@ -16,14 +16,11 @@ const waiting = (): Step => ({ status: "waiting", attempts: 0, message: "", star
 
 /** Starts an analysis, or returns the one already running for this project. */
 export async function startRun(
-  scope: WorkspaceScope, queue: RunQueue, projectId: ObjectId, userId: ObjectId, dailyLimit: number,
+  scope: WorkspaceScope, queue: RunQueue, projectId: ObjectId, userId: ObjectId, limits: RunLimits,
 ): Promise<{ runId: ObjectId; deduplicated: boolean }> {
   await scope.project(projectId);
   const live = await scope.liveRun(projectId);
   if (live) return { runId: live._id, deduplicated: true };
-  if ((await scope.runsSince(new Date(Date.now() - 86_400_000))) >= dailyLimit) {
-    throw new HttpError(429, "daily_limit", `This workspace has used its ${dailyLimit} analyses for the last 24 hours.`);
-  }
   const now = new Date();
   const run: Omit<Run, "workspaceId"> = {
     _id: new ObjectId(), projectId, liveProjectId: projectId, status: "queued", error: null,
@@ -39,9 +36,15 @@ export async function startRun(
     if (winner) return { runId: winner._id, deduplicated: true };
     throw new HttpError(409, "run_conflict", "Another analysis has just finished. Please try again.");
   }
+  // Counted after the run is in place, so a second click finds that run instead of using up the limit.
+  const undo = await scope.spendRun(userId, limits).catch(async (err: unknown) => {
+    await scope.removeRun(run._id);
+    throw err;
+  });
   try {
     await queue.start(scope.workspaceId.toHexString(), run._id.toHexString());
   } catch (err) {
+    await undo();
     await finishRun(scope, run._id, "failed", "The analysis could not be queued.");
     throw err;
   }

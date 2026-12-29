@@ -10,7 +10,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import { Auth, checkPassword, hashPassword, hashToken, newToken } from "./auth.js";
 import type { Config } from "./config.js";
-import { ROLES, TREND_STAGES, isDuplicate, type Invite, type Project, type Run, type Store, type User } from "./db.js";
+import { ROLES, TREND_STAGES, isDuplicate, type Invite, type Membership, type Project, type Run, type Store, type User } from "./db.js";
 import type { Engine } from "./engine.js";
 import { HttpError, notFound } from "./errors.js";
 import { RunEvents } from "./events.js";
@@ -229,6 +229,10 @@ export function createApp({ config, store, redis, subscriber, queue, engine, log
     const body = z.strictObject({ email, role }).parse(req.body);
     const token = newToken();
     const workspaceId = req.scope!.workspaceId;
+    const known = await store.users.findOne({ email: body.email });
+    if (known && (await store.memberships.findOne({ workspaceId, userId: known._id }))) {
+      throw new HttpError(409, "already_member", "This person is already in the workspace. You can change their role above.");
+    }
     await store.invites.deleteMany({ workspaceId, email: body.email });
     await store.invites.insertOne({
       _id: new ObjectId(), workspaceId, ...body, tokenHash: hashToken(token), createdBy: req.caller!.userId, expiresAt: new Date(Date.now() + 7 * 86_400_000),
@@ -249,17 +253,32 @@ export function createApp({ config, store, redis, subscriber, queue, engine, log
     }
     next();
   };
+  /** Someone who loses the owner role must not get back in with an invitation made before. */
+  const dropInvites = async (workspaceId: ObjectId, userId: ObjectId) => {
+    const user = await store.users.findOne({ _id: userId });
+    await store.invites.deleteMany({ workspaceId, $or: [{ createdBy: userId }, ...(user ? [{ email: user.email }] : [])] });
+  };
+  /** Two owners can remove each other at the same moment. Each request then puts back what it changed. */
+  const keepAnOwner = async (before: Membership) => {
+    if (await store.memberships.findOne({ workspaceId: before.workspaceId, role: "owner" })) return;
+    await store.memberships.replaceOne({ _id: before._id }, before, { upsert: true });
+    throw new HttpError(409, "last_owner", "A workspace needs at least one owner.");
+  };
   api.patch(`${ws}/members/:userId`, owner, otherMember, async (req, res) => {
     const body = z.strictObject({ role }).parse(req.body);
     const userId = toId(req.params.userId, "Member");
-    const done = await store.memberships.updateOne({ workspaceId: req.scope!.workspaceId, userId }, { $set: body });
-    if (!done.matchedCount) throw notFound("Member");
+    const before = await store.memberships.findOneAndUpdate({ workspaceId: req.scope!.workspaceId, userId }, { $set: body });
+    if (!before) throw notFound("Member");
+    await keepAnOwner(before);
+    if (body.role !== "owner") await dropInvites(before.workspaceId, userId);
     await req.scope!.record(req.caller!.userId, "changed a role", body.role);
     res.status(204).end();
   });
   api.delete(`${ws}/members/:userId`, owner, otherMember, async (req, res) => {
-    const gone = await store.memberships.deleteOne({ workspaceId: req.scope!.workspaceId, userId: toId(req.params.userId, "Member") });
-    if (!gone.deletedCount) throw notFound("Member");
+    const before = await store.memberships.findOneAndDelete({ workspaceId: req.scope!.workspaceId, userId: toId(req.params.userId, "Member") });
+    if (!before) throw notFound("Member");
+    await keepAnOwner(before);
+    await dropInvites(before.workspaceId, before.userId);
     await req.scope!.record(req.caller!.userId, "removed a member");
     res.status(204).end();
   });
@@ -312,7 +331,8 @@ export function createApp({ config, store, redis, subscriber, queue, engine, log
   });
   api.post(`${ws}/projects/:projectId/runs`, analyst, async (req, res) => {
     const { runId, deduplicated } = await startRun(
-      req.scope!, queue, toId(req.params.projectId, "Project"), req.caller!.userId, config.DAILY_RUN_LIMIT);
+      req.scope!, queue, toId(req.params.projectId, "Project"), req.caller!.userId,
+      { each: config.DAILY_RUN_LIMIT, site: config.SITE_DAILY_RUN_LIMIT });
     if (!deduplicated) await req.scope!.record(req.caller!.userId, "started an analysis");
     res.status(deduplicated ? 200 : 202).json({ runId, deduplicated });
   });

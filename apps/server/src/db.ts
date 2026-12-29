@@ -49,11 +49,14 @@ export interface Run {
   createdBy: ObjectId; createdAt: Date; updatedAt: Date; finishedAt: Date | null;
 }
 
+/** Analyses started per day by one workspace, one person, or the whole site. */
+export interface Usage { _id: string; count: number; expiresAt: Date }
+
 export interface Store {
   client: MongoClient; db: Db;
   users: Collection<User>; sessions: Collection<Session>; workspaces: Collection<Workspace>;
   memberships: Collection<Membership>; invites: Collection<Invite>; audit: Collection<AuditEntry>;
-  projects: Collection<Project>; runs: Collection<Run>;
+  projects: Collection<Project>; runs: Collection<Run>; usage: Collection<Usage>;
 }
 
 export async function openStore(url: string, name: string): Promise<Store> {
@@ -64,7 +67,7 @@ export async function openStore(url: string, name: string): Promise<Store> {
     client, db,
     users: db.collection("users"), sessions: db.collection("sessions"), workspaces: db.collection("workspaces"),
     memberships: db.collection("memberships"), invites: db.collection("invites"), audit: db.collection("audit"),
-    projects: db.collection("projects"), runs: db.collection("runs"),
+    projects: db.collection("projects"), runs: db.collection("runs"), usage: db.collection("usage"),
   };
   await Promise.all([
     store.users.createIndex({ email: 1 }, { unique: true }),
@@ -79,7 +82,7 @@ export async function openStore(url: string, name: string): Promise<Store> {
     store.audit.createIndex({ workspaceId: 1, at: -1 }),
     store.projects.createIndex({ workspaceId: 1, createdAt: -1 }),
     store.runs.createIndex({ workspaceId: 1, projectId: 1, createdAt: -1 }),
-    store.runs.createIndex({ workspaceId: 1, createdAt: -1 }),
+    store.usage.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     store.runs.createIndex({ liveProjectId: 1 }, { unique: true, partialFilterExpression: { liveProjectId: { $exists: true } } }),
   ]);
   return store;

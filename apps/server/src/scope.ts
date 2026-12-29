@@ -1,6 +1,8 @@
 import { ObjectId, type Filter, type UpdateFilter } from "mongodb";
-import type { Project, Run, Store } from "./db.js";
-import { notFound } from "./errors.js";
+import { isDuplicate, type Project, type Run, type Store } from "./db.js";
+import { HttpError, notFound } from "./errors.js";
+
+export interface RunLimits { each: number; site: number }
 
 export function toId(value: unknown, what: string): ObjectId {
   if (typeof value !== "string" || !/^[a-f0-9]{24}$/.test(value)) throw notFound(what);
@@ -69,12 +71,44 @@ export class WorkspaceScope {
       this.in<Run>({ projectId, status: { $in: ["completed", "partial"] } }), { sort: { createdAt: -1 } }) as Promise<Run | null>;
   }
 
-  runsSince(since: Date) {
-    return this.store.runs.countDocuments(this.in<Run>({ createdAt: { $gte: since } }));
+  /**
+   * Counts one more analysis against today's limits and returns how to take it
+   * back. The counters live outside the runs, so deleting a project does not
+   * reset them, and each step is atomic, so parallel requests cannot pass together.
+   */
+  async spendRun(userId: ObjectId, limits: RunLimits): Promise<() => Promise<void>> {
+    const day = new Date().toISOString().slice(0, 10);
+    const expiresAt = new Date(Date.now() + 3 * 86_400_000);
+    const spent: string[] = [];
+    const undo = async () => {
+      if (spent.length) await this.store.usage.updateMany({ _id: { $in: spent } }, { $inc: { count: -1 } });
+    };
+    for (const [key, limit, who] of [
+      [`${day}:workspace:${this.workspaceId.toHexString()}`, limits.each, "This workspace has"],
+      [`${day}:user:${userId.toHexString()}`, limits.each, "You have"],
+      [`${day}:site`, limits.site, "The site has"],
+    ] as const) {
+      const take = () => this.store.usage.updateOne({ _id: key, count: { $lt: limit } }, { $inc: { count: 1 }, $setOnInsert: { expiresAt } }, { upsert: true });
+      try {
+        // At the limit the filter finds nothing and the insert hits the existing id.
+        // Two first requests at once also collide, so a collision is tried again.
+        await take().catch((err: unknown) => { if (!isDuplicate(err)) throw err; return take(); });
+      } catch (err) {
+        await undo();
+        if (!isDuplicate(err)) throw err;
+        throw new HttpError(429, "daily_limit", `${who} used all ${limit} analyses for today. The count starts again at midnight UTC.`);
+      }
+      spent.push(key);
+    }
+    return undo;
   }
 
   async addRun(run: Omit<Run, "workspaceId">): Promise<void> {
     await this.store.runs.insertOne({ ...run, workspaceId: this.workspaceId });
+  }
+
+  async removeRun(id: ObjectId): Promise<void> {
+    await this.store.runs.deleteOne(this.in<Run>({ _id: id }));
   }
 
   /** Changes a run only while it is still live, so a late job cannot reopen a finished one. */

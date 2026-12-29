@@ -8,15 +8,21 @@ address, so a DNS answer that changes between check and use gains nothing.
 Redirects go through the same path because each hop opens a new connection.
 """
 
+import functools
 import http.client
 import io
 import ipaddress
 import re
 import socket
+import threading
+import time
 import urllib.request
+from contextlib import contextmanager
 from urllib.response import addinfourl
 
 MAX_BYTES = 8 * 1024 * 1024
+MAX_SECONDS = 30
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")  # Counts as global but reaches private IPv4.
 _HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$")
 
 
@@ -38,7 +44,8 @@ def _public_address(host: str, port: int) -> tuple:
     if not infos:
         raise BlockedAddress(f"{host} did not resolve")
     for info in infos:
-        if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
+        address = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not address.is_global or address in _NAT64:
             raise BlockedAddress(f"{host} resolves to a non-public address")
     return infos[0]
 
@@ -58,42 +65,115 @@ def _connect(host: str, port: int, timeout) -> socket.socket:
     return sock
 
 
+class _Fetch:
+    """One request with a limit on its whole duration.
+
+    Socket timeouts restart with every byte received, so a server that sends
+    one byte every few seconds could hold a thread for hours. When the time is
+    up this shuts the connection down, which ends whatever read is waiting.
+    """
+
+    def __init__(self, seconds: float):
+        self.expired = False
+        self._sockets: list = []
+        self._lock = threading.Lock()
+        self._timer = threading.Timer(seconds, self._expire)
+        self._timer.daemon = True
+
+    def __enter__(self):
+        self._timer.start()
+        return self
+
+    def __exit__(self, *_exc):
+        self._timer.cancel()
+
+    def watch(self, sock):
+        with self._lock:
+            self._sockets.append(sock)
+            if self.expired:
+                self._shut(sock)
+        return sock
+
+    def _expire(self):
+        with self._lock:
+            self.expired = True
+            for sock in self._sockets:
+                self._shut(sock)
+
+    @staticmethod
+    def _shut(sock):
+        try:
+            # The plain socket's method: SSLSocket.shutdown would also drop its TLS state mid-read.
+            socket.socket.shutdown(sock, socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
 class _HTTPConnection(http.client.HTTPConnection):
+    def __init__(self, *args, fetch: _Fetch, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._fetch = fetch
+
     def connect(self):
-        self.sock = _connect(self.host, self.port, self.timeout)
+        self.sock = self._fetch.watch(_connect(self.host, self.port, self.timeout))
 
 
 class _HTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *args, fetch: _Fetch, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._fetch = fetch
+
     def connect(self):
         raw = _connect(self.host, self.port, self.timeout)
-        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        # Watched before the handshake, which a hostile server can also drag out.
+        self.sock = self._fetch.watch(
+            self._context.wrap_socket(raw, server_hostname=self.host, do_handshake_on_connect=False))
+        self.sock.do_handshake()
+
+
+def _fetch(handler, connection, req, **options):
+    left = getattr(_job, "ends", float("inf")) - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("no time left for more requests")
+    with _Fetch(min(MAX_SECONDS, left)) as fetch:
+        try:
+            response = handler.do_open(functools.partial(connection, fetch=fetch), req, **options)
+            body = response.read(MAX_BYTES + 1)
+            response.close()
+        except Exception as exc:
+            if fetch.expired:
+                raise TimeoutError("the website took too long to answer") from exc
+            raise
+        if fetch.expired:  # A cut connection can look like a normal end of the page.
+            raise TimeoutError("the website took too long to answer")
+    if len(body) > MAX_BYTES:
+        raise OSError("response is too large")
+    wrapped = addinfourl(io.BytesIO(body), response.headers, response.url, response.code)
+    wrapped.msg = response.reason
+    return wrapped
 
 
 class _HTTPHandler(urllib.request.HTTPHandler):
     def http_open(self, req):
-        return self.do_open(_HTTPConnection, req)
+        return _fetch(self, _HTTPConnection, req)
 
 
 class _HTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(_HTTPSConnection, req, context=self._context)
+        return _fetch(self, _HTTPSConnection, req, context=self._context)
 
 
-class _SizeLimit(urllib.request.BaseHandler):
-    """Reads the body here so that an oversized one is refused, not buffered."""
+_job = threading.local()
 
-    handler_order = 900  # before HTTPErrorProcessor
 
-    def http_response(self, request, response):
-        body = response.read(MAX_BYTES + 1)
-        response.close()
-        if len(body) > MAX_BYTES:
-            raise OSError("response is too large")
-        wrapped = addinfourl(io.BytesIO(body), response.headers, response.url, response.code)
-        wrapped.msg = response.reason
-        return wrapped
-
-    https_response = http_response
+@contextmanager
+def time_limit(seconds: float):
+    """Requests made by this thread inside the block fail once the time is used up."""
+    _job.ends = time.monotonic() + seconds
+    try:
+        yield
+    finally:
+        del _job.ends
 
 
 def build_opener() -> urllib.request.OpenerDirector:
@@ -102,7 +182,7 @@ def build_opener() -> urllib.request.OpenerDirector:
     # file:// and ftp:// URLs (also via redirect) have nothing to open them.
     opener = urllib.request.OpenerDirector()
     for handler in (
-        urllib.request.ProxyHandler({}), _HTTPHandler(), _HTTPSHandler(), _SizeLimit(),
+        urllib.request.ProxyHandler({}), _HTTPHandler(), _HTTPSHandler(),
         urllib.request.HTTPRedirectHandler(), urllib.request.HTTPDefaultErrorHandler(),
         urllib.request.HTTPErrorProcessor(), urllib.request.UnknownHandler(),
     ):

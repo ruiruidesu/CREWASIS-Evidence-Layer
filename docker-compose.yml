@@ -14,6 +14,7 @@ x-app: &app
     SIGNUP_CODE: ${SIGNUP_CODE:-}
     DEMO_ENABLED: ${DEMO_ENABLED:-true}
     DAILY_RUN_LIMIT: ${DAILY_RUN_LIMIT:-20}
+    SITE_DAILY_RUN_LIMIT: ${SITE_DAILY_RUN_LIMIT:-100}
     TRUST_PROXY: "1"
   depends_on:
     mongo: { condition: service_healthy }

@@ -18,7 +18,9 @@ const schema = z.object({
   SIGNUP_OPEN: flag,
   /** Lets visitors look around the sample workspace as a read-only member. */
   DEMO_ENABLED: flag,
+  /** Analyses per day for each workspace and each person, and for everyone together. */
   DAILY_RUN_LIMIT: z.coerce.number().int().positive().default(20),
+  SITE_DAILY_RUN_LIMIT: z.coerce.number().int().positive().default(100),
   /** Number of reverse proxies in front of the API. */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   WEB_DIR: z.string().optional(),

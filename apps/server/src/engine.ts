@@ -46,16 +46,17 @@ export class Engine {
     };
   }
 
+  // Node's fetch gives up after 300 s without an answer, so every limit stays below that.
   pricing(p: Project) { return this.post<Collected>("/v1/collect/pricing", this.storefronts(p), 120_000); }
   reviews(p: Project) { return this.post<Collected>("/v1/collect/reviews", this.storefronts(p), 240_000); }
   cadence(p: Project) {
-    return this.post<{ cadence: Record<string, unknown>; coverage: Coverage[] }>("/v1/collect/cadence", this.storefronts(p), 400_000);
+    return this.post<{ cadence: Record<string, unknown>; coverage: Coverage[] }>("/v1/collect/cadence", this.storefronts(p), 270_000);
   }
   drivers(p: Project) {
-    return this.post<{ drivers: Driver[]; rejected: unknown[]; model: string }>("/v1/drivers", { ...this.model(p), drivers: [] }, 480_000);
+    return this.post<{ drivers: Driver[]; rejected: unknown[]; model: string }>("/v1/drivers", { ...this.model(p), drivers: [] }, 270_000);
   }
   recommendations(p: Project) {
-    return this.post<{ recommendations: RawCandidate[]; rejected: unknown[]; model: string }>("/v1/recommendations", this.model(p), 480_000);
+    return this.post<{ recommendations: RawCandidate[]; rejected: unknown[]; model: string }>("/v1/recommendations", this.model(p), 270_000);
   }
   analyze(p: Project) {
     return this.post<Record<string, unknown>>("/v1/analyze", {

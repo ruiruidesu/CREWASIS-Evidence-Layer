@@ -29,6 +29,7 @@ An interrupted analysis resumes when the worker is back. One that cannot resume 
 
 ## Costs and limits
 
-- Each analysis makes at most two model calls, and none if its evidence has not changed. `DAILY_RUN_LIMIT` caps analyses per workspace per day (default 20).
+- An analysis makes two model calls, or none if its evidence has not changed. A call that fails is repeated up to twice.
+- `DAILY_RUN_LIMIT` caps analyses per day for each workspace and each person (default 20), `SITE_DAILY_RUN_LIMIT` for the whole site (default 100).
 - The default model is `claude-sonnet-5`; set `ANTHROPIC_MODEL` to change it.
 - `.env` holds every secret. Changing `JWT_SECRET` makes everyone renew their sign-in; `MONGO_PASSWORD` cannot be changed there after the first start.

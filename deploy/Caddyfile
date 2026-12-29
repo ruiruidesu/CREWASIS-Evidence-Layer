@@ -3,7 +3,13 @@
 		zstd
 		gzip
 		# Compressing the progress stream would hold its messages back.
-		match header Content-Type text/html* text/css* text/javascript* application/json* image/svg+xml*
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/json*
+			header Content-Type image/svg+xml*
+		}
 	}
 	reverse_proxy api:4000
 }

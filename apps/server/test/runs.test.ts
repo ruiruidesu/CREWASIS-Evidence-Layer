@@ -116,6 +116,32 @@ describe("an analysis", () => {
     for (let i = 0; i < 5; i++) await h.finished(p, (await go(p, id)).runId);
     const res = await p.agent.post(`${p.ws}/projects/${id}/runs`).expect(429);
     expect(res.body.code).toBe("daily_limit");
+    // Neither deleting the project nor opening another workspace gives new analyses.
+    await p.agent.delete(`${p.ws}/projects/${id}`).expect(204);
+    await p.agent.post(`${p.ws}/projects/${await h.project(p)}/runs`).expect(429);
+    const other = { ...p, ws: `/api/workspaces/${(await p.agent.post("/api/workspaces").send({ name: "Second" }).expect(201)).body.workspace.id}` };
+    await p.agent.post(`${other.ws}/projects/${await h.project(other)}/runs`).expect(429);
+  });
+
+  it("does not let parallel requests pass the daily limit together", async () => {
+    const p = await h.person();
+    const ids = await Promise.all(Array.from({ length: 12 }, () => h.project(p)));
+    const answers = await Promise.all(ids.map((id) => p.agent.post(`${p.ws}/projects/${id}/runs`)));
+    expect(answers.filter((a) => a.status === 202)).toHaveLength(5);
+    expect(answers.filter((a) => a.status === 429)).toHaveLength(7);
+    await Promise.all(answers.filter((a) => a.status === 202).map((a) => h.finished(p, a.body.runId)));
+  });
+
+  it("limits the whole site", async () => {
+    const small = await start({ SITE_DAILY_RUN_LIMIT: "1" }, { worker: false });
+    try {
+      const [a, b] = [await small.person(), await small.person()];
+      await a.agent.post(`${a.ws}/projects/${await small.project(a)}/runs`).expect(202);
+      const id = await small.project(b);
+      for (let i = 0; i < 2; i++) await b.agent.post(`${b.ws}/projects/${id}/runs`).expect(429);
+      // A refused start is not counted against the person.
+      expect(await small.store.usage.countDocuments({ _id: { $regex: b.userId }, count: { $gt: 0 } })).toBe(0);
+    } finally { await small.stop(); }
   });
 
   it("closes a run whose jobs were lost and leaves a working one alone", async () => {

@@ -65,7 +65,7 @@ def clean_html(raw_text: str) -> str:
     """Strip HTML tags and normalize whitespace."""
     if not raw_text:
         return ""
-    text = re.sub(r"<[^>]+>", " ", raw_text)
+    text = re.sub(r"<[^<>]+>", " ", raw_text)  # [^<>]: linear even on a long run of "<"
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -383,7 +383,7 @@ def detect_review_platform(html: str) -> str | None:
 
 
 def _extract_myshopify_domain(html: str) -> str | None:
-    m = re.search(r"([a-z0-9-]+\.myshopify\.com)", html)
+    m = re.search(r"(?<![a-z0-9-])([a-z0-9-]{1,63}\.myshopify\.com)", html)
     return m.group(1) if m else None
 
 

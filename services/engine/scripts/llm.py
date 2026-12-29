@@ -40,7 +40,7 @@ class AnthropicClient:
         if client is None:
             if not os.environ.get("ANTHROPIC_API_KEY"):
                 raise LLMNotConfigured("ANTHROPIC_API_KEY is not set on the analysis service")
-            client = anthropic.Anthropic(timeout=150.0, max_retries=2)
+            client = anthropic.Anthropic(timeout=240.0, max_retries=0)  # The job queue retries.
         self._client = client
         self.messages = self
 
